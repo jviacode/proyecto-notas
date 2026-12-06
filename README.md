@@ -134,3 +134,4 @@ El despliegue está fuera de alcance y el uso de IaC sigue pendiente de
 decisión. Los pipelines están definidos; su validación integral y publicación
 requieren configurar primero las credenciales, herramientas y webhooks
 descritos arriba.
+Test de namespace configurado en variables. 
