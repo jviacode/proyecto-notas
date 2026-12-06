@@ -94,6 +94,10 @@ variables > Actions** los secretos `SONAR_TOKEN`, `DOCKERHUB_USERNAME` y
 
 Configura Jenkins como un Multibranch Pipeline con el `Jenkinsfile` del
 repositorio y un agente Linux con Docker, `curl` y acceso a Node.js 24.
+Si Jenkins se ejecuta en Docker con `container_name: jenkins` y el socket
+Docker montado, el smoke test comparte temporalmente su espacio de red con el
+contenedor de la API; así puede probar `127.0.0.1:3000` aunque el puerto
+publicado en el host no sea accesible desde Jenkins.
 Configura la herramienta NodeJS como `NodeJS-24`, el scanner como
 `SonarQubeScanner` y el servidor SonarQube como `SonarQube`. Añade la
 credencial Docker Hub de tipo username/password con ID

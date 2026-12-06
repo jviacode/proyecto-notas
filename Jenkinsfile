@@ -68,7 +68,9 @@ pipeline {
 
         stage('Smoke test Docker image') {
             steps {
-                sh 'sh scripts/docker-smoke-test.sh "api-notas:$(git rev-parse HEAD)"'
+                withEnv(['SMOKE_DOCKER_NETWORK=container:jenkins']) {
+                    sh 'sh scripts/docker-smoke-test.sh "api-notas:$(git rev-parse HEAD)"'
+                }
             }
         }
 

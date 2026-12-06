@@ -3,6 +3,7 @@ set -eu
 
 image=${1:?Usage: docker-smoke-test.sh IMAGE}
 port=${SMOKE_PORT:-3000}
+docker_network=${SMOKE_DOCKER_NETWORK:-}
 container_id=
 
 cleanup() {
@@ -16,7 +17,13 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-container_id=$(docker run --detach --publish "127.0.0.1:${port}:3000" "$image")
+if [ -n "$docker_network" ]; then
+  container_id=$(docker run --detach --network "$docker_network" "$image")
+  base_url=http://127.0.0.1:3000
+else
+  container_id=$(docker run --detach --publish "127.0.0.1:${port}:3000" "$image")
+  base_url="http://127.0.0.1:${port}"
+fi
 
 assert_http_200() {
   status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$1")
@@ -29,7 +36,7 @@ assert_http_200() {
 ready=0
 attempt=0
 while [ "$attempt" -lt 30 ]; do
-  if curl --fail --silent "http://127.0.0.1:${port}/" >/dev/null; then
+  if curl --fail --silent "${base_url}/" >/dev/null; then
     ready=1
     break
   fi
@@ -43,8 +50,8 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
-assert_http_200 "http://127.0.0.1:${port}/"
-root_response=$(curl --fail --silent --show-error "http://127.0.0.1:${port}/")
+assert_http_200 "${base_url}/"
+root_response=$(curl --fail --silent --show-error "${base_url}/")
 ROOT_RESPONSE="$root_response" node -e '
   const assert = require("node:assert/strict");
   assert.deepEqual(JSON.parse(process.env.ROOT_RESPONSE), {
@@ -52,8 +59,8 @@ ROOT_RESPONSE="$root_response" node -e '
   });
 '
 
-assert_http_200 "http://127.0.0.1:${port}/media?notas=5,7,9"
-media_response=$(curl --fail --silent --show-error "http://127.0.0.1:${port}/media?notas=5,7,9")
+assert_http_200 "${base_url}/media?notas=5,7,9"
+media_response=$(curl --fail --silent --show-error "${base_url}/media?notas=5,7,9")
 MEDIA_RESPONSE="$media_response" node -e '
   const assert = require("node:assert/strict");
   assert.deepEqual(JSON.parse(process.env.MEDIA_RESPONSE), {
@@ -62,4 +69,4 @@ MEDIA_RESPONSE="$media_response" node -e '
   });
 '
 
-echo "Docker smoke tests passed on port ${port}"
+echo "Docker smoke tests passed at ${base_url}"
